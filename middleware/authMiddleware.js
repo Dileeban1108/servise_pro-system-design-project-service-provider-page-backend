@@ -1,5 +1,5 @@
-const jwt = require('jsonwebtoken');
-const { pool } = require('../config/db');
+import jwt from 'jsonwebtoken';
+import { pool } from '../config/db.js';
 
 // ── Protect routes: validate JWT ─────────────────────────────
 const protect = async (req, res, next) => {
@@ -11,7 +11,10 @@ const protect = async (req, res, next) => {
     }
 
     if (!token) {
-      return res.status(401).json({ success: false, message: 'Not authorised. No token.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Not authorised. No token.',
+      });
     }
 
     // Verify token
@@ -24,17 +27,27 @@ const protect = async (req, res, next) => {
     );
 
     if (rows.length === 0) {
-      return res.status(401).json({ success: false, message: 'Provider account not found or deactivated.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Provider account not found or deactivated.',
+      });
     }
 
     req.provider = rows[0];
     next();
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, message: 'Token expired. Please log in again.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Token expired. Please log in again.',
+      });
     }
-    return res.status(401).json({ success: false, message: 'Invalid token.' });
+
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid token.',
+    });
   }
 };
 
-module.exports = { protect };
+export { protect };

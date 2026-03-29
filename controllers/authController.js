@@ -1,6 +1,6 @@
-const bcrypt = require('bcryptjs');
-const jwt    = require('jsonwebtoken');
-const { pool } = require('../config/db');
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { pool } from '../config/db.js';
 
 // ── Helper: generate JWT ──────────────────────────────────────
 const generateToken = (id) =>
@@ -8,33 +8,33 @@ const generateToken = (id) =>
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Register a new service provider
-// @route   POST /api/auth/register
-// @access  Public
-// ─────────────────────────────────────────────────────────────
+// Register
 const register = async (req, res, next) => {
   try {
     const { name, email, password, phone, category, bio } = req.body;
 
-    // Validate required fields
     if (!name || !email || !password) {
-      return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, and password are required.',
+      });
     }
 
-    // Check if email already exists
     const [existing] = await pool.execute(
-      'SELECT id FROM providers WHERE email = ?', [email]
+      'SELECT id FROM providers WHERE email = ?',
+      [email]
     );
+
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: 'Email is already registered.' });
+      return res.status(409).json({
+        success: false,
+        message: 'Email is already registered.',
+      });
     }
 
-    // Hash password
-    const salt           = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Insert provider
     const [result] = await pool.execute(
       `INSERT INTO providers (name, email, password, phone, category, bio)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -43,7 +43,6 @@ const register = async (req, res, next) => {
 
     const providerId = result.insertId;
 
-    // Fetch inserted row
     const [rows] = await pool.execute(
       'SELECT id, name, email, phone, category, profile_image, rating, created_at FROM providers WHERE id = ?',
       [providerId]
@@ -54,7 +53,7 @@ const register = async (req, res, next) => {
       message: 'Registration successful.',
       data: {
         provider: rows[0],
-        token:    generateToken(providerId),
+        token: generateToken(providerId),
       },
     });
   } catch (error) {
@@ -62,38 +61,40 @@ const register = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Login a service provider
-// @route   POST /api/auth/login
-// @access  Public
-// ─────────────────────────────────────────────────────────────
+// Login
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Email and password are required.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required.',
+      });
     }
 
-    // Find provider
     const [rows] = await pool.execute(
       'SELECT * FROM providers WHERE email = ? AND is_active = 1',
       [email]
     );
 
     if (rows.length === 0) {
-      return res.status(401).json({ success: false, message: 'Invalid credentials.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials.',
+      });
     }
 
     const provider = rows[0];
 
-    // Compare password
     const isMatch = await bcrypt.compare(password, provider.password);
     if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid credentials.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials.',
+      });
     }
 
-    // Remove password from response
     const { password: _, ...providerData } = provider;
 
     res.json({
@@ -101,7 +102,7 @@ const login = async (req, res, next) => {
       message: 'Login successful.',
       data: {
         provider: providerData,
-        token:    generateToken(provider.id),
+        token: generateToken(provider.id),
       },
     });
   } catch (error) {
@@ -109,11 +110,7 @@ const login = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Get logged-in provider profile
-// @route   GET /api/auth/me
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Get profile
 const getMe = async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -128,11 +125,7 @@ const getMe = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Update provider profile
-// @route   PUT /api/auth/profile
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Update profile
 const updateProfile = async (req, res, next) => {
   try {
     const { name, phone, category, bio } = req.body;
@@ -149,36 +142,42 @@ const updateProfile = async (req, res, next) => {
       [providerId]
     );
 
-    res.json({ success: true, message: 'Profile updated.', data: { provider: rows[0] } });
+    res.json({
+      success: true,
+      message: 'Profile updated.',
+      data: { provider: rows[0] },
+    });
   } catch (error) {
     next(error);
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Change password
-// @route   PUT /api/auth/change-password
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Change password
 const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
     if (!currentPassword || !newPassword) {
-      return res.status(400).json({ success: false, message: 'Both current and new password are required.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Both current and new password are required.',
+      });
     }
 
-    // Get current hashed password
     const [rows] = await pool.execute(
-      'SELECT password FROM providers WHERE id = ?', [req.provider.id]
+      'SELECT password FROM providers WHERE id = ?',
+      [req.provider.id]
     );
 
     const isMatch = await bcrypt.compare(currentPassword, rows[0].password);
     if (!isMatch) {
-      return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
     }
 
-    const salt      = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(10);
     const newHashed = await bcrypt.hash(newPassword, salt);
 
     await pool.execute(
@@ -186,10 +185,19 @@ const changePassword = async (req, res, next) => {
       [newHashed, req.provider.id]
     );
 
-    res.json({ success: true, message: 'Password changed successfully.' });
+    res.json({
+      success: true,
+      message: 'Password changed successfully.',
+    });
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { register, login, getMe, updateProfile, changePassword };
+export {
+  register,
+  login,
+  getMe,
+  updateProfile,
+  changePassword,
+};

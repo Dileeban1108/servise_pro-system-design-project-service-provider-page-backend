@@ -1,4 +1,4 @@
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
 // ─────────────────────────────────────────────────────────────
 // @desc    Dashboard summary stats
@@ -9,8 +9,11 @@ const getDashboardStats = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
     const today = new Date().toISOString().split('T')[0];
-    const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-      .toISOString().split('T')[0];
+    const firstOfMonth = new Date(
+      new Date().getFullYear(),
+      new Date().getMonth(),
+      1
+    ).toISOString().split('T')[0];
 
     // Total services
     const [servicesCount] = await pool.execute(
@@ -25,7 +28,7 @@ const getDashboardStats = async (req, res, next) => {
       [providerId, today]
     );
 
-    // Monthly revenue (completed appointments this month)
+    // Monthly revenue
     const [monthlyRevenue] = await pool.execute(
       `SELECT COALESCE(SUM(amount), 0) AS total FROM appointments
        WHERE provider_id = ? AND status = 'completed' AND appointment_date >= ?`,
@@ -38,9 +41,13 @@ const getDashboardStats = async (req, res, next) => {
       [providerId]
     );
 
-    // Last month's revenue (for change %)
-    const firstOfLastMonth = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)
-      .toISOString().split('T')[0];
+    // Last month's revenue
+    const firstOfLastMonth = new Date(
+      new Date().getFullYear(),
+      new Date().getMonth() - 1,
+      1
+    ).toISOString().split('T')[0];
+
     const [lastMonthRevenue] = await pool.execute(
       `SELECT COALESCE(SUM(amount), 0) AS total FROM appointments
        WHERE provider_id = ? AND status = 'completed'
@@ -55,10 +62,19 @@ const getDashboardStats = async (req, res, next) => {
        GROUP BY status`,
       [providerId]
     );
-    const statusMap = { pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
-    statusBreakdown.forEach((row) => { statusMap[row.status] = row.count; });
 
-    // Recent appointments (last 5)
+    const statusMap = {
+      pending: 0,
+      confirmed: 0,
+      completed: 0,
+      cancelled: 0,
+    };
+
+    statusBreakdown.forEach((row) => {
+      statusMap[row.status] = row.count;
+    });
+
+    // Recent appointments
     const [recentAppointments] = await pool.execute(
       `SELECT a.id, a.client_name, a.appointment_date, a.appointment_time,
               a.amount, a.status, s.name AS service_name
@@ -83,21 +99,22 @@ const getDashboardStats = async (req, res, next) => {
     );
 
     const currentRevenue = parseFloat(monthlyRevenue[0].total);
-    const lastRevenue    = parseFloat(lastMonthRevenue[0].total);
-    const revenueChange  = lastRevenue > 0
-      ? (((currentRevenue - lastRevenue) / lastRevenue) * 100).toFixed(1)
-      : 0;
+    const lastRevenue = parseFloat(lastMonthRevenue[0].total);
+    const revenueChange =
+      lastRevenue > 0
+        ? (((currentRevenue - lastRevenue) / lastRevenue) * 100).toFixed(1)
+        : 0;
 
     res.json({
       success: true,
       data: {
         stats: {
-          totalServices:       servicesCount[0].total,
-          todayAppointments:   todayAppts[0].total,
-          monthlyRevenue:      currentRevenue.toFixed(2),
-          revenueChange:       parseFloat(revenueChange),
-          rating:              parseFloat(providerInfo[0]?.rating || 0).toFixed(1),
-          totalReviews:        providerInfo[0]?.total_reviews || 0,
+          totalServices: servicesCount[0].total,
+          todayAppointments: todayAppts[0].total,
+          monthlyRevenue: currentRevenue.toFixed(2),
+          revenueChange: parseFloat(revenueChange),
+          rating: parseFloat(providerInfo[0]?.rating || 0).toFixed(1),
+          totalReviews: providerInfo[0]?.total_reviews || 0,
         },
         statusBreakdown: statusMap,
         recentAppointments,
@@ -109,4 +126,4 @@ const getDashboardStats = async (req, res, next) => {
   }
 };
 
-module.exports = { getDashboardStats };
+export { getDashboardStats };

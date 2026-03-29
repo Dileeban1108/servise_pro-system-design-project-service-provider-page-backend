@@ -1,12 +1,12 @@
-const express = require('express');
-const router  = express.Router();
-//const { protect }  = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import {
   getAppointments,
   getAppointmentById,
   updateAppointmentStatus,
   getTodayAppointments,
-} = require('../controllers/appointmentController');
+} from '../controllers/appointmentController.js';
+
+const router = express.Router();
 
 //router.use(protect);
 router.use((req, res, next) => {
@@ -15,9 +15,10 @@ router.use((req, res, next) => {
   };
   next();
 });
-router.get   ('/',          getAppointments);
-router.get   ('/today',     getTodayAppointments);
-router.get   ('/:id',       getAppointmentById);
-router.patch ('/:id/status', updateAppointmentStatus);
 
-module.exports = router;
+router.get('/', getAppointments);
+router.get('/today', getTodayAppointments);
+router.get('/:id', getAppointmentById);
+router.patch('/:id/status', updateAppointmentStatus);
+
+export default router;

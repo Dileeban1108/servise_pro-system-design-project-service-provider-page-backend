@@ -1,10 +1,6 @@
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Get all appointments for the provider (with filters)
-// @route   GET /api/appointments
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Get all appointments
 const getAppointments = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
@@ -22,10 +18,10 @@ const getAppointments = async (req, res, next) => {
     `;
     let params = [providerId];
 
-    if (status)     { query += ` AND a.status = ?`;                 params.push(status); }
-    if (service_id) { query += ` AND a.service_id = ?`;             params.push(service_id); }
-    if (date_from)  { query += ` AND a.appointment_date >= ?`;      params.push(date_from); }
-    if (date_to)    { query += ` AND a.appointment_date <= ?`;      params.push(date_to); }
+    if (status)     { query += ` AND a.status = ?`;            params.push(status); }
+    if (service_id) { query += ` AND a.service_id = ?`;        params.push(service_id); }
+    if (date_from)  { query += ` AND a.appointment_date >= ?`; params.push(date_from); }
+    if (date_to)    { query += ` AND a.appointment_date <= ?`; params.push(date_to); }
 
     query += ` ORDER BY a.appointment_date ASC, a.appointment_time ASC`;
 
@@ -35,13 +31,11 @@ const getAppointments = async (req, res, next) => {
 
     const [appointments] = await pool.execute(query, params);
 
-    // Total count
     const [countResult] = await pool.execute(
       'SELECT COUNT(*) AS total FROM appointments WHERE provider_id = ?',
       [providerId]
     );
 
-    // Status breakdown counts
     const [statusCounts] = await pool.execute(
       `SELECT status, COUNT(*) AS count
        FROM appointments
@@ -71,11 +65,7 @@ const getAppointments = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Get a single appointment by ID
-// @route   GET /api/appointments/:id
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Get appointment by ID
 const getAppointmentById = async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -96,11 +86,7 @@ const getAppointmentById = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Update appointment status
-// @route   PATCH /api/appointments/:id/status
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Update appointment status
 const updateAppointmentStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
@@ -113,16 +99,15 @@ const updateAppointmentStatus = async (req, res, next) => {
       });
     }
 
-    // Check ownership
     const [rows] = await pool.execute(
       'SELECT id, status FROM appointments WHERE id = ? AND provider_id = ?',
       [req.params.id, req.provider.id]
     );
+
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Appointment not found.' });
     }
 
-    // Prevent going back from completed/cancelled
     const currentStatus = rows[0].status;
     if (['completed', 'cancelled'].includes(currentStatus)) {
       return res.status(400).json({
@@ -136,7 +121,6 @@ const updateAppointmentStatus = async (req, res, next) => {
       [status, req.params.id]
     );
 
-    // If completed → update service total_bookings
     if (status === 'completed') {
       await pool.execute(
         `UPDATE services
@@ -156,14 +140,10 @@ const updateAppointmentStatus = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Get today's appointments for the provider
-// @route   GET /api/appointments/today
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Get today's appointments
 const getTodayAppointments = async (req, res, next) => {
   try {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const today = new Date().toISOString().split('T')[0];
 
     const [appointments] = await pool.execute(
       `SELECT a.*, s.name AS service_name, s.category AS service_category
@@ -180,7 +160,7 @@ const getTodayAppointments = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getAppointments,
   getAppointmentById,
   updateAppointmentStatus,

@@ -1,9 +1,7 @@
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
 // ─────────────────────────────────────────────────────────────
 // @desc    Get all services for the logged-in provider
-// @route   GET /api/services
-// @access  Private
 // ─────────────────────────────────────────────────────────────
 const getServices = async (req, res, next) => {
   try {
@@ -26,9 +24,10 @@ const getServices = async (req, res, next) => {
 
     const [services] = await pool.execute(query, params);
 
-    // Total count (without pagination)
+    // Total count
     const [countResult] = await pool.execute(
-      `SELECT COUNT(*) AS total FROM services WHERE provider_id = ?`, [providerId]
+      `SELECT COUNT(*) AS total FROM services WHERE provider_id = ?`,
+      [providerId]
     );
 
     res.json({
@@ -49,10 +48,6 @@ const getServices = async (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────────
-// @desc    Get a single service by ID (must belong to provider)
-// @route   GET /api/services/:id
-// @access  Private
-// ─────────────────────────────────────────────────────────────
 const getServiceById = async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -71,10 +66,6 @@ const getServiceById = async (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────────
-// @desc    Create a new service
-// @route   POST /api/services
-// @access  Private
-// ─────────────────────────────────────────────────────────────
 const createService = async (req, res, next) => {
   try {
     const {
@@ -82,7 +73,6 @@ const createService = async (req, res, next) => {
       max_bookings_per_day, available_days, start_time, end_time, tags,
     } = req.body;
 
-    // Validate required
     if (!name || !category || !price || !duration_minutes) {
       return res.status(400).json({
         success: false,
@@ -106,14 +96,17 @@ const createService = async (req, res, next) => {
         parseInt(duration_minutes),
         max_bookings_per_day ? parseInt(max_bookings_per_day) : 5,
         available_days || 'Mon,Tue,Wed,Thu,Fri',
-        start_time    || '08:00:00',
-        end_time      || '18:00:00',
-        tags          || null,
+        start_time || '08:00:00',
+        end_time   || '18:00:00',
+        tags || null,
         image_url,
       ]
     );
 
-    const [rows] = await pool.execute('SELECT * FROM services WHERE id = ?', [result.insertId]);
+    const [rows] = await pool.execute(
+      'SELECT * FROM services WHERE id = ?',
+      [result.insertId]
+    );
 
     res.status(201).json({
       success: true,
@@ -126,17 +119,13 @@ const createService = async (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────────
-// @desc    Update an existing service
-// @route   PUT /api/services/:id
-// @access  Private
-// ─────────────────────────────────────────────────────────────
 const updateService = async (req, res, next) => {
   try {
-    // Ensure service belongs to this provider
     const [existing] = await pool.execute(
       'SELECT id FROM services WHERE id = ? AND provider_id = ?',
       [req.params.id, req.provider.id]
     );
+
     if (existing.length === 0) {
       return res.status(404).json({ success: false, message: 'Service not found.' });
     }
@@ -148,22 +137,21 @@ const updateService = async (req, res, next) => {
 
     const image_url = req.file ? `/uploads/${req.file.filename}` : undefined;
 
-    // Build dynamic update query
-    const fields  = [];
-    const params  = [];
+    const fields = [];
+    const params = [];
 
-    if (name)                 { fields.push('name = ?');                 params.push(name); }
-    if (category)             { fields.push('category = ?');             params.push(category); }
-    if (description !== undefined) { fields.push('description = ?');     params.push(description); }
-    if (price !== undefined)  { fields.push('price = ?');                params.push(parseFloat(price)); }
-    if (duration_minutes)     { fields.push('duration_minutes = ?');     params.push(parseInt(duration_minutes)); }
-    if (max_bookings_per_day) { fields.push('max_bookings_per_day = ?'); params.push(parseInt(max_bookings_per_day)); }
-    if (available_days)       { fields.push('available_days = ?');       params.push(available_days); }
-    if (start_time)           { fields.push('start_time = ?');           params.push(start_time); }
-    if (end_time)             { fields.push('end_time = ?');             params.push(end_time); }
-    if (tags !== undefined)   { fields.push('tags = ?');                 params.push(tags); }
-    if (status)               { fields.push('status = ?');               params.push(status); }
-    if (image_url)            { fields.push('image_url = ?');            params.push(image_url); }
+    if (name) fields.push('name = ?'), params.push(name);
+    if (category) fields.push('category = ?'), params.push(category);
+    if (description !== undefined) fields.push('description = ?'), params.push(description);
+    if (price !== undefined) fields.push('price = ?'), params.push(parseFloat(price));
+    if (duration_minutes) fields.push('duration_minutes = ?'), params.push(parseInt(duration_minutes));
+    if (max_bookings_per_day) fields.push('max_bookings_per_day = ?'), params.push(parseInt(max_bookings_per_day));
+    if (available_days) fields.push('available_days = ?'), params.push(available_days);
+    if (start_time) fields.push('start_time = ?'), params.push(start_time);
+    if (end_time) fields.push('end_time = ?'), params.push(end_time);
+    if (tags !== undefined) fields.push('tags = ?'), params.push(tags);
+    if (status) fields.push('status = ?'), params.push(status);
+    if (image_url) fields.push('image_url = ?'), params.push(image_url);
 
     if (fields.length === 0) {
       return res.status(400).json({ success: false, message: 'No fields to update.' });
@@ -177,7 +165,10 @@ const updateService = async (req, res, next) => {
       params
     );
 
-    const [rows] = await pool.execute('SELECT * FROM services WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.execute(
+      'SELECT * FROM services WHERE id = ?',
+      [req.params.id]
+    );
 
     res.json({
       success: true,
@@ -190,16 +181,13 @@ const updateService = async (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────────
-// @desc    Toggle service status (active ↔ inactive)
-// @route   PATCH /api/services/:id/toggle-status
-// @access  Private
-// ─────────────────────────────────────────────────────────────
 const toggleServiceStatus = async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
       'SELECT id, status FROM services WHERE id = ? AND provider_id = ?',
       [req.params.id, req.provider.id]
     );
+
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Service not found.' });
     }
@@ -222,31 +210,27 @@ const toggleServiceStatus = async (req, res, next) => {
 };
 
 // ─────────────────────────────────────────────────────────────
-// @desc    Delete a service (only if no pending/confirmed appts)
-// @route   DELETE /api/services/:id
-// @access  Private
-// ─────────────────────────────────────────────────────────────
 const deleteService = async (req, res, next) => {
   try {
-    // Check ownership
     const [rows] = await pool.execute(
       'SELECT id FROM services WHERE id = ? AND provider_id = ?',
       [req.params.id, req.provider.id]
     );
+
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Service not found.' });
     }
 
-    // Warn if active appointments exist
     const [activeAppts] = await pool.execute(
       `SELECT COUNT(*) AS cnt FROM appointments
        WHERE service_id = ? AND status IN ('pending','confirmed')`,
       [req.params.id]
     );
+
     if (activeAppts[0].cnt > 0) {
       return res.status(400).json({
         success: false,
-        message: `Cannot delete: ${activeAppts[0].cnt} active appointment(s) exist for this service.`,
+        message: `Cannot delete: ${activeAppts[0].cnt} active appointment(s) exist.`,
       });
     }
 
@@ -258,7 +242,7 @@ const deleteService = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getServices,
   getServiceById,
   createService,

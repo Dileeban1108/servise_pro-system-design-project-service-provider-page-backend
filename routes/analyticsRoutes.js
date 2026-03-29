@@ -1,13 +1,13 @@
-const express = require('express');
-const router  = express.Router();
-//const { protect } = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import {
   getRevenueAnalytics,
   getAppointmentAnalytics,
   getServicePopularity,
   getRatingTrend,
   getKpiSummary,
-} = require('../controllers/analyticsController');
+} from '../controllers/analyticsController.js';
+
+const router = express.Router();
 
 //router.use(protect);
 router.use((req, res, next) => {
@@ -16,10 +16,11 @@ router.use((req, res, next) => {
   };
   next();
 });
-router.get('/revenue',             getRevenueAnalytics);
-router.get('/appointments',        getAppointmentAnalytics);
-router.get('/service-popularity',  getServicePopularity);
-router.get('/rating',              getRatingTrend);
-router.get('/kpi',                 getKpiSummary);
 
-module.exports = router;
+router.get('/revenue', getRevenueAnalytics);
+router.get('/appointments', getAppointmentAnalytics);
+router.get('/service-popularity', getServicePopularity);
+router.get('/rating', getRatingTrend);
+router.get('/kpi', getKpiSummary);
+
+export default router;

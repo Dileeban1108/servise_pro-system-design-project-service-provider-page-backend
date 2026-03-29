@@ -1,7 +1,7 @@
-const express = require('express');
-const router  = express.Router();
-//const { protect }        = require('../middleware/authMiddleware');
-const { getDashboardStats } = require('../controllers/dashboardController');
+import express from 'express';
+import { getDashboardStats } from '../controllers/dashboardController.js';
+
+const router = express.Router();
 
 //router.use(protect);
 router.use((req, res, next) => {
@@ -13,4 +13,4 @@ router.use((req, res, next) => {
 
 router.get('/stats', getDashboardStats);
 
-module.exports = router;
+export default router;

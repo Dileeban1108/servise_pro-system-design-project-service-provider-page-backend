@@ -2,6 +2,7 @@
   "name": "service-provider-backend",
   "version": "1.0.0",
   "description": "ServicePro - Service Provider Backend API (Node.js + MySQL)",
+  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -1,14 +1,10 @@
-const { pool } = require('../config/db');
+import { pool } from '../config/db.js';
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Revenue chart data (last N months)
-// @route   GET /api/analytics/revenue?months=6
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Revenue analytics
 const getRevenueAnalytics = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
-    const months     = parseInt(req.query.months) || 6;
+    const months = parseInt(req.query.months) || 6;
 
     const [rows] = await pool.execute(
       `SELECT
@@ -30,15 +26,11 @@ const getRevenueAnalytics = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Appointments chart (completed / cancelled / pending by month)
-// @route   GET /api/analytics/appointments?months=6
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Appointment analytics
 const getAppointmentAnalytics = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
-    const months     = parseInt(req.query.months) || 6;
+    const months = parseInt(req.query.months) || 6;
 
     const [rows] = await pool.execute(
       `SELECT
@@ -62,11 +54,7 @@ const getAppointmentAnalytics = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Service popularity (bookings per service)
-// @route   GET /api/analytics/service-popularity
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Service popularity
 const getServicePopularity = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
@@ -92,15 +80,11 @@ const getServicePopularity = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Rating trend over months
-// @route   GET /api/analytics/rating?months=6
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// Rating trend
 const getRatingTrend = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
-    const months     = parseInt(req.query.months) || 6;
+    const months = parseInt(req.query.months) || 6;
 
     const [rows] = await pool.execute(
       `SELECT
@@ -122,17 +106,12 @@ const getRatingTrend = async (req, res, next) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// @desc    Overall KPI summary for the analytics page
-// @route   GET /api/analytics/kpi?months=6
-// @access  Private
-// ─────────────────────────────────────────────────────────────
+// KPI summary
 const getKpiSummary = async (req, res, next) => {
   try {
     const providerId = req.provider.id;
-    const months     = parseInt(req.query.months) || 6;
+    const months = parseInt(req.query.months) || 6;
 
-    // Total revenue in period
     const [revResult] = await pool.execute(
       `SELECT COALESCE(SUM(amount), 0) AS total
        FROM appointments
@@ -141,7 +120,6 @@ const getKpiSummary = async (req, res, next) => {
       [providerId, months]
     );
 
-    // Total appointments in period
     const [apptResult] = await pool.execute(
       `SELECT COUNT(*) AS total
        FROM appointments
@@ -150,7 +128,6 @@ const getKpiSummary = async (req, res, next) => {
       [providerId, months]
     );
 
-    // Cancelled in period
     const [cancelResult] = await pool.execute(
       `SELECT COUNT(*) AS total
        FROM appointments
@@ -159,26 +136,27 @@ const getKpiSummary = async (req, res, next) => {
       [providerId, months]
     );
 
-    // Provider avg rating
     const [ratingResult] = await pool.execute(
       'SELECT rating, total_reviews FROM providers WHERE id = ?',
       [providerId]
     );
 
-    const totalAppts    = parseInt(apptResult[0].total)  || 0;
-    const cancelledAppts= parseInt(cancelResult[0].total) || 0;
-    const cancellationRate = totalAppts > 0
-      ? ((cancelledAppts / totalAppts) * 100).toFixed(1)
-      : '0.0';
+    const totalAppts = parseInt(apptResult[0].total) || 0;
+    const cancelledAppts = parseInt(cancelResult[0].total) || 0;
+
+    const cancellationRate =
+      totalAppts > 0
+        ? ((cancelledAppts / totalAppts) * 100).toFixed(1)
+        : '0.0';
 
     res.json({
       success: true,
       data: {
         kpi: {
-          totalRevenue:     parseFloat(revResult[0].total).toFixed(2),
-          totalAppointments:totalAppts,
-          avgRating:        parseFloat(ratingResult[0]?.rating || 0).toFixed(1),
-          totalReviews:     ratingResult[0]?.total_reviews || 0,
+          totalRevenue: parseFloat(revResult[0].total).toFixed(2),
+          totalAppointments: totalAppts,
+          avgRating: parseFloat(ratingResult[0]?.rating || 0).toFixed(1),
+          totalReviews: ratingResult[0]?.total_reviews || 0,
           cancellationRate: parseFloat(cancellationRate),
         },
       },
@@ -188,7 +166,7 @@ const getKpiSummary = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getRevenueAnalytics,
   getAppointmentAnalytics,
   getServicePopularity,
